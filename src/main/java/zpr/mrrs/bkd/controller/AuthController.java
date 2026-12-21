@@ -1,5 +1,7 @@
 package zpr.mrrs.bkd.controller;
 
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -57,5 +59,34 @@ public class AuthController {
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
         return Result.ok(result.user());
+    }
+
+    /**
+     * 退出登录，删除当前会话并清除 Cookie
+     *
+     * @param request HTTP 请求，用于读取 Cookie
+     * @param response HTTP 响应，用于清除 Cookie
+     * @return 统一返回结果，data 为空
+     */
+    @PostMapping("/logout")
+    public Result<Void> logout(HttpServletRequest request, HttpServletResponse response) {
+        String token = null;
+        if (request.getCookies() != null) {
+            for (Cookie cookie : request.getCookies()) {
+                if ("session_token".equals(cookie.getName())) {
+                    token = cookie.getValue();
+                    break;
+                }
+            }
+        }
+        authService.logout(token);
+        ResponseCookie cookie = ResponseCookie.from("session_token", "")
+                .httpOnly(true)
+                .path("/")
+                .sameSite("Lax")
+                .maxAge(0)
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+        return Result.ok();
     }
 }

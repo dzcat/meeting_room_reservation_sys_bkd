@@ -95,6 +95,18 @@ public class AuthService {
     }
 
     /**
+     * 退出登录，删除当前令牌对应的会话
+     *
+     * @param token 会话令牌，可能为空
+     */
+    @Transactional
+    public void logout(String token) {
+        if (token != null) {
+            userSessionRepository.deleteByToken(token);
+        }
+    }
+
+    /**
      * 登录结果，token 用于写 Cookie
      *
      * @param token 会话令牌
