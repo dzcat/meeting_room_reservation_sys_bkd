@@ -1,14 +1,21 @@
 package zpr.mrrs.bkd.controller;
 
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import zpr.mrrs.bkd.common.Result;
+import zpr.mrrs.bkd.dto.LoginRequest;
 import zpr.mrrs.bkd.dto.RegisterRequest;
+import zpr.mrrs.bkd.dto.UserVO;
 import zpr.mrrs.bkd.service.AuthService;
+
+import java.time.Duration;
 
 /**
  * 认证接口
@@ -30,5 +37,25 @@ public class AuthController {
     public Result<Void> register(@Valid @RequestBody RegisterRequest request) {
         authService.register(request);
         return Result.ok();
+    }
+
+    /**
+     * 登录并写入会话 Cookie
+     *
+     * @param request 登录请求参数
+     * @param response HTTP 响应，用于写 Cookie
+     * @return 统一返回结果，data 为用户信息，不含密码
+     */
+    @PostMapping("/login")
+    public Result<UserVO> login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
+        AuthService.LoginResult result = authService.login(request);
+        ResponseCookie cookie = ResponseCookie.from("session_token", result.token())
+                .httpOnly(true)
+                .path("/")
+                .sameSite("Lax")
+                .maxAge(Duration.ofHours(AuthService.SESSION_HOURS))
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+        return Result.ok(result.user());
     }
 }
