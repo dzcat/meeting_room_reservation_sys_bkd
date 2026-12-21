@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import zpr.mrrs.bkd.common.BusinessException;
 import zpr.mrrs.bkd.dto.LoginRequest;
+import zpr.mrrs.bkd.dto.ProfileRequest;
 import zpr.mrrs.bkd.dto.RegisterRequest;
 import zpr.mrrs.bkd.dto.UserVO;
 import zpr.mrrs.bkd.entity.User;
@@ -129,6 +130,26 @@ public class AuthService {
             throw new BusinessException(401, "账号不可用");
         }
         return user;
+    }
+
+    /**
+     * 修改个人资料
+     * 只修改真实姓名、手机号和邮箱，用户名与角色不可修改
+     *
+     * @param userId 当前登录用户 id
+     * @param request 修改资料请求参数
+     * @return 更新后的用户信息
+     * @throws BusinessException 用户不存在时抛出 404 业务异常
+     */
+    @Transactional
+    public UserVO profile(Long userId, ProfileRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(404, "用户不存在"));
+        user.setRealName(request.getRealName());
+        user.setPhone(request.getPhone());
+        user.setEmail(request.getEmail());
+        user.setUpdateTime(LocalDateTime.now());
+        return UserVO.from(userRepository.save(user));
     }
 
     /**

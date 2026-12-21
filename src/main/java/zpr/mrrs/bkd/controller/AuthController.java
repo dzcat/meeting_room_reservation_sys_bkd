@@ -7,15 +7,11 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestAttribute;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import zpr.mrrs.bkd.common.Result;
 import zpr.mrrs.bkd.config.AuthInterceptor;
 import zpr.mrrs.bkd.dto.LoginRequest;
+import zpr.mrrs.bkd.dto.ProfileRequest;
 import zpr.mrrs.bkd.dto.RegisterRequest;
 import zpr.mrrs.bkd.dto.UserVO;
 import zpr.mrrs.bkd.entity.User;
@@ -103,5 +99,19 @@ public class AuthController {
     @GetMapping("/me")
     public Result<UserVO> me(@RequestAttribute(AuthInterceptor.CURRENT_USER) User currentUser) {
         return Result.ok(UserVO.from(currentUser));
+    }
+
+    /**
+     * 修改当前登录用户的个人资料
+     * 只修改真实姓名、手机号和邮箱，用户名与角色不可修改
+     *
+     * @param request 修改资料请求参数
+     * @param currentUser 当前登录用户
+     * @return 统一返回结果，data 为更新后的用户信息，不含密码
+     */
+    @PutMapping("/profile")
+    public Result<UserVO> profile(@Valid @RequestBody ProfileRequest request,
+                                  @RequestAttribute(AuthInterceptor.CURRENT_USER) User currentUser) {
+        return Result.ok(authService.profile(currentUser.getId(), request));
     }
 }
