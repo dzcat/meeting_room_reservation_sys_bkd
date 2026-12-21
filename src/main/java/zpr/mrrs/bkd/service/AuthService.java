@@ -107,6 +107,31 @@ public class AuthService {
     }
 
     /**
+     * 根据令牌获取当前登录用户
+     * 校验会话是否存在、是否过期以及账号是否可用
+     *
+     * @param token 会话令牌，可能为空
+     * @return 当前登录用户
+     * @throws BusinessException 未登录、会话过期或账号不可用时抛出 401 业务异常
+     */
+    public User me(String token) {
+        if (token == null) {
+            throw new BusinessException(401, "未登录或登录已过期");
+        }
+        UserSession session = userSessionRepository.findByToken(token)
+                .orElseThrow(() -> new BusinessException(401, "未登录或登录已过期"));
+        if (session.getExpireTime().isBefore(LocalDateTime.now())) {
+            throw new BusinessException(401, "未登录或登录已过期");
+        }
+        User user = userRepository.findById(session.getUserId())
+                .orElseThrow(() -> new BusinessException(401, "未登录或登录已过期"));
+        if (user.getStatus() == null || user.getStatus() != 1) {
+            throw new BusinessException(401, "账号不可用");
+        }
+        return user;
+    }
+
+    /**
      * 登录结果，token 用于写 Cookie
      *
      * @param token 会话令牌

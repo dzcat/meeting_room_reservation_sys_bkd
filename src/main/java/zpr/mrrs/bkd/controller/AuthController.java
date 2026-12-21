@@ -7,14 +7,18 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import zpr.mrrs.bkd.common.Result;
+import zpr.mrrs.bkd.config.AuthInterceptor;
 import zpr.mrrs.bkd.dto.LoginRequest;
 import zpr.mrrs.bkd.dto.RegisterRequest;
 import zpr.mrrs.bkd.dto.UserVO;
+import zpr.mrrs.bkd.entity.User;
 import zpr.mrrs.bkd.service.AuthService;
 
 import java.time.Duration;
@@ -88,5 +92,16 @@ public class AuthController {
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
         return Result.ok();
+    }
+
+    /**
+     * 获取当前登录用户
+     *
+     * @param currentUser 当前登录用户
+     * @return 统一返回结果，data 为用户信息，不含密码
+     */
+    @GetMapping("/me")
+    public Result<UserVO> me(@RequestAttribute(AuthInterceptor.CURRENT_USER) User currentUser) {
+        return Result.ok(UserVO.from(currentUser));
     }
 }
