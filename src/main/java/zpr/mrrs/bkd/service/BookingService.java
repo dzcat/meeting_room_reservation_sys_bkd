@@ -1,9 +1,13 @@
 package zpr.mrrs.bkd.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import zpr.mrrs.bkd.common.BusinessException;
+import zpr.mrrs.bkd.common.PageResult;
 import zpr.mrrs.bkd.dto.BookingRequest;
 import zpr.mrrs.bkd.dto.BookingVO;
 import zpr.mrrs.bkd.entity.MeetingBook;
@@ -11,8 +15,14 @@ import zpr.mrrs.bkd.entity.MeetingRoom;
 import zpr.mrrs.bkd.entity.User;
 import zpr.mrrs.bkd.repository.MeetingBookRepository;
 import zpr.mrrs.bkd.repository.MeetingRoomRepository;
+import zpr.mrrs.bkd.repository.UserRepository;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 预定相关业务
@@ -23,6 +33,7 @@ public class BookingService {
 
     private final MeetingBookRepository bookingRepository;
     private final MeetingRoomRepository roomRepository;
+    private final UserRepository userRepository;
 
     /**
      * 提交预定申请
@@ -62,5 +73,40 @@ public class BookingService {
         booking.setUpdateTime(now);
         MeetingBook saved = bookingRepository.save(booking);
         return BookingVO.from(saved, currentUser, room);
+    }
+
+    /**
+     * 分页查询预定
+     * 普通用户只查本人的预定，管理员查全部
+     *
+     * @param page 页码，从 1 开始
+     * @param size 每页条数
+     * @param currentUser 当前登录用户
+     * @return 分页结果
+     */
+    public PageResult<BookingVO> my(int page, int size, User currentUser) {
+        int pageNumber = Math.max(page, 1);
+        int pageSize = size < 1 ? 10 : size;
+        PageRequest pageable = PageRequest.of(pageNumber - 1, pageSize,
+                Sort.by(Sort.Direction.DESC, "createTime"));
+        boolean admin = currentUser.getRole() != null && currentUser.getRole() == 1;
+        Page<MeetingBook> result = admin
+                ? bookingRepository.findAll(pageable)
+                : bookingRepository.findByUserId(currentUser.getId(), pageable);
+        if (result.isEmpty()) {
+            return new PageResult<>(List.of(), result.getTotalElements(), pageNumber, pageSize);
+        }
+        Set<Long> userIds = result.getContent().stream()
+                .map(MeetingBook::getUserId).collect(Collectors.toSet());
+        Map<Long, User> users = userRepository.findAllById(userIds).stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
+        Set<Long> roomIds = result.getContent().stream()
+                .map(MeetingBook::getRoomId).collect(Collectors.toSet());
+        Map<Long, MeetingRoom> rooms = roomRepository.findAllById(roomIds).stream()
+                .collect(Collectors.toMap(MeetingRoom::getId, Function.identity()));
+        List<BookingVO> list = result.getContent().stream()
+                .map(b -> BookingVO.from(b, users.get(b.getUserId()), rooms.get(b.getRoomId())))
+                .toList();
+        return new PageResult<>(list, result.getTotalElements(), pageNumber, pageSize);
     }
 }

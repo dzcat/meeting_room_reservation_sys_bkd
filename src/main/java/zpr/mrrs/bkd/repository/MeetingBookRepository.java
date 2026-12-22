@@ -1,5 +1,7 @@
 package zpr.mrrs.bkd.repository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,6 +13,15 @@ import java.time.LocalDateTime;
  * 预定订单数据访问接口
  */
 public interface MeetingBookRepository extends JpaRepository<MeetingBook, Long> {
+
+    /**
+     * 按申请人分页查询预定
+     *
+     * @param userId 申请人 id
+     * @param pageable 分页参数
+     * @return 分页结果
+     */
+    Page<MeetingBook> findByUserId(Long userId, Pageable pageable);
 
     /**
      * 统计与指定时间段冲突的有效预定数量

@@ -2,11 +2,14 @@ package zpr.mrrs.bkd.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import zpr.mrrs.bkd.common.PageResult;
 import zpr.mrrs.bkd.common.Result;
 import zpr.mrrs.bkd.config.AuthInterceptor;
 import zpr.mrrs.bkd.dto.BookingRequest;
@@ -35,5 +38,21 @@ public class BookingController {
     public Result<BookingVO> submit(@Valid @RequestBody BookingRequest request,
                                     @RequestAttribute(AuthInterceptor.CURRENT_USER) User currentUser) {
         return Result.ok(bookingService.submit(request, currentUser));
+    }
+
+    /**
+     * 分页查询预定
+     * 普通用户查本人的预定，管理员查全部
+     *
+     * @param page 页码，从 1 开始
+     * @param size 每页条数
+     * @param currentUser 当前登录用户
+     * @return 统一返回结果，data 为分页结果
+     */
+    @GetMapping("/booking/my")
+    public Result<PageResult<BookingVO>> my(@RequestParam(defaultValue = "1") int page,
+                                            @RequestParam(defaultValue = "10") int size,
+                                            @RequestAttribute(AuthInterceptor.CURRENT_USER) User currentUser) {
+        return Result.ok(bookingService.my(page, size, currentUser));
     }
 }
