@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
+import zpr.mrrs.bkd.common.BusinessException;
 import zpr.mrrs.bkd.entity.User;
 import zpr.mrrs.bkd.service.AuthService;
 
@@ -37,6 +38,11 @@ public class AuthInterceptor implements HandlerInterceptor {
             }
         }
         User user = authService.me(token);
+        // 管理员接口只允许 role 为 1 的用户
+        if (request.getRequestURI().startsWith("/api/admin/")
+                && (user.getRole() == null || user.getRole() != 1)) {
+            throw new BusinessException(403, "无权限访问");
+        }
         request.setAttribute(CURRENT_USER, user);
         return true;
     }
