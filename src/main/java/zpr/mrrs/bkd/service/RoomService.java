@@ -84,6 +84,24 @@ public class RoomService {
     }
 
     /**
+     * 查询会议室详情
+     * 普通用户只能查看启用的会议室，停用的按不存在处理
+     *
+     * @param id 会议室 id
+     * @param currentUser 当前登录用户
+     * @return 会议室信息
+     * @throws BusinessException 会议室不存在时抛出 404 业务异常
+     */
+    public RoomVO detail(Long id, User currentUser) {
+        MeetingRoom room = roomRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(404, "会议室不存在"));
+        if (!isAdmin(currentUser) && !Integer.valueOf(1).equals(room.getStatus())) {
+            throw new BusinessException(404, "会议室不存在");
+        }
+        return RoomVO.from(room);
+    }
+
+    /**
      * 新增或编辑会议室
      * 传 id 为编辑，不传为新增，未传的字段按空值处理
      *

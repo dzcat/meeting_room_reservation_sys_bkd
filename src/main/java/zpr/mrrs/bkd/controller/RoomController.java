@@ -3,6 +3,7 @@ package zpr.mrrs.bkd.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -38,6 +39,19 @@ public class RoomController {
     public Result<PageResult<RoomVO>> page(RoomQuery query,
                                            @RequestAttribute(AuthInterceptor.CURRENT_USER) User currentUser) {
         return Result.ok(roomService.page(query, currentUser));
+    }
+
+    /**
+     * 查询会议室详情
+     *
+     * @param id 会议室 id
+     * @param currentUser 当前登录用户
+     * @return 统一返回结果，data 为会议室信息
+     */
+    @GetMapping("/rooms/{id}")
+    public Result<RoomVO> detail(@PathVariable Long id,
+                                 @RequestAttribute(AuthInterceptor.CURRENT_USER) User currentUser) {
+        return Result.ok(roomService.detail(id, currentUser));
     }
 
     /**
