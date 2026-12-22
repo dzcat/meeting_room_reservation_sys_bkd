@@ -2,14 +2,18 @@ package zpr.mrrs.bkd.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import zpr.mrrs.bkd.common.BusinessException;
 import zpr.mrrs.bkd.common.PageResult;
 import zpr.mrrs.bkd.dto.RoomQuery;
+import zpr.mrrs.bkd.dto.RoomRequest;
 import zpr.mrrs.bkd.dto.RoomVO;
 import zpr.mrrs.bkd.entity.MeetingRoom;
 import zpr.mrrs.bkd.entity.User;
 import zpr.mrrs.bkd.repository.MeetingRoomRepository;
 
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 
@@ -77,6 +81,36 @@ public class RoomService {
         int to = Math.min(from + size, matched.size());
         List<RoomVO> list = matched.subList(from, to).stream().map(RoomVO::from).toList();
         return new PageResult<>(list, matched.size(), page, size);
+    }
+
+    /**
+     * 新增或编辑会议室
+     * 传 id 为编辑，不传为新增，未传的字段按空值处理
+     *
+     * @param request 会议室请求参数
+     * @return 保存后的会议室信息
+     * @throws BusinessException 编辑的会议室不存在时抛出 404 业务异常
+     */
+    @Transactional
+    public RoomVO save(RoomRequest request) {
+        LocalDateTime now = LocalDateTime.now();
+        MeetingRoom room;
+        if (request.getId() == null) {
+            room = new MeetingRoom();
+            room.setCreateTime(now);
+        } else {
+            room = roomRepository.findById(request.getId())
+                    .orElseThrow(() -> new BusinessException(404, "会议室不存在"));
+        }
+        // 全量覆盖，未传的字段为 null
+        room.setRoomName(request.getRoomName());
+        room.setCapacity(request.getCapacity());
+        room.setLocation(request.getLocation());
+        room.setEquipment(request.getEquipment());
+        room.setStatus(request.getStatus());
+        room.setRemark(request.getRemark());
+        room.setUpdateTime(now);
+        return RoomVO.from(roomRepository.save(room));
     }
 
     /**
