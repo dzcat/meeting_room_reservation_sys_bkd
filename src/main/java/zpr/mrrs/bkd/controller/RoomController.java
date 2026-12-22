@@ -2,6 +2,7 @@ package zpr.mrrs.bkd.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -64,5 +65,17 @@ public class RoomController {
     @PostMapping("/admin/rooms/save")
     public Result<RoomVO> save(@Valid @RequestBody RoomRequest request) {
         return Result.ok(roomService.save(request));
+    }
+
+    /**
+     * 删除会议室
+     *
+     * @param id 会议室 id
+     * @return 统一返回结果，data 为空
+     */
+    @DeleteMapping("/admin/rooms/{id}")
+    public Result<Void> delete(@PathVariable Long id) {
+        roomService.delete(id);
+        return Result.ok();
     }
 }

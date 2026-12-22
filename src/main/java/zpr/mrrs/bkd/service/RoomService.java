@@ -132,6 +132,19 @@ public class RoomService {
     }
 
     /**
+     * 删除会议室
+     *
+     * @param id 会议室 id
+     * @throws BusinessException 会议室不存在时抛出 404 业务异常
+     */
+    @Transactional
+    public void delete(Long id) {
+        MeetingRoom room = roomRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(404, "会议室不存在"));
+        roomRepository.delete(room);
+    }
+
+    /**
      * 判断当前用户是否为管理员
      *
      * @param user 当前登录用户
