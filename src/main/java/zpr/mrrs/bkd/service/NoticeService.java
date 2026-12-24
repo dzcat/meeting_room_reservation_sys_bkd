@@ -59,4 +59,39 @@ public class NoticeService {
                 .toList();
         return new PageResult<>(list, result.getTotalElements(), pageNumber, pageSize);
     }
+
+    /**
+     * 管理员公告分页查询
+     * 不传状态查全部，传了按状态筛选，按发布时间倒序
+     *
+     * @param status 状态，0 已下架，1 已发布，可为空
+     * @param page 页码，从 1 开始
+     * @param size 每页条数
+     * @return 分页结果
+     */
+    public PageResult<NoticeVO> pageAdmin(Integer status, int page, int size) {
+        int pageNumber = Math.max(page, 1);
+        int pageSize = size < 1 ? 10 : size;
+        PageRequest pageable = PageRequest.of(pageNumber - 1, pageSize,
+                Sort.by(Sort.Direction.DESC, "publishTime"));
+        Page<Notice> result = status == null
+                ? noticeRepository.findAll(pageable)
+                : noticeRepository.findByStatus(status, pageable);
+        if (result.isEmpty()) {
+            return new PageResult<>(List.of(), result.getTotalElements(), pageNumber, pageSize);
+        }
+        Set<Long> userIds = result.getContent().stream()
+                .map(Notice::getUserId).collect(Collectors.toSet());
+        Map<Long, User> users = userRepository.findAllById(userIds).stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
+        List<NoticeVO> list = result.getContent().stream()
+                .map(n -> {
+                    User publisher = users.get(n.getUserId());
+                    String publisherName = StringUtils.hasText(publisher.getRealName())
+                            ? publisher.getRealName() : publisher.getUsername();
+                    return NoticeVO.from(n, publisherName);
+                })
+                .toList();
+        return new PageResult<>(list, result.getTotalElements(), pageNumber, pageSize);
+    }
 }

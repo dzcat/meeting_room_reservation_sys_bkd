@@ -33,4 +33,20 @@ public class NoticeController {
                                                       @RequestParam(defaultValue = "10") int size) {
         return Result.ok(noticeService.pagePublished(page, size));
     }
+
+    /**
+     * 管理员公告分页查询
+     * 不传状态查全部，传了按状态筛选
+     *
+     * @param status 状态，0 已下架，1 已发布，可为空
+     * @param page 页码，从 1 开始
+     * @param size 每页条数
+     * @return 统一返回结果，data 为分页结果
+     */
+    @GetMapping("/admin/notices")
+    public Result<PageResult<NoticeVO>> pageAdmin(@RequestParam(required = false) Integer status,
+                                                  @RequestParam(defaultValue = "1") int page,
+                                                  @RequestParam(defaultValue = "10") int size) {
+        return Result.ok(noticeService.pageAdmin(status, page, size));
+    }
 }
