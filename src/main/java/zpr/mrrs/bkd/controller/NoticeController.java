@@ -1,13 +1,20 @@
 package zpr.mrrs.bkd.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import zpr.mrrs.bkd.common.PageResult;
 import zpr.mrrs.bkd.common.Result;
+import zpr.mrrs.bkd.config.AuthInterceptor;
+import zpr.mrrs.bkd.dto.NoticeRequest;
 import zpr.mrrs.bkd.dto.NoticeVO;
+import zpr.mrrs.bkd.entity.User;
 import zpr.mrrs.bkd.service.NoticeService;
 
 /**
@@ -48,5 +55,19 @@ public class NoticeController {
                                                   @RequestParam(defaultValue = "1") int page,
                                                   @RequestParam(defaultValue = "10") int size) {
         return Result.ok(noticeService.pageAdmin(status, page, size));
+    }
+
+    /**
+     * 新增或编辑公告
+     * 传 id 为编辑，不传为新增，未传的状态默认 1 已发布
+     *
+     * @param request 公告请求参数
+     * @param currentUser 当前登录管理员
+     * @return 统一返回结果，data 为保存后的公告信息
+     */
+    @PostMapping("/admin/notices/save")
+    public Result<NoticeVO> save(@Valid @RequestBody NoticeRequest request,
+                                 @RequestAttribute(AuthInterceptor.CURRENT_USER) User currentUser) {
+        return Result.ok(noticeService.save(request, currentUser));
     }
 }

@@ -5,14 +5,18 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import zpr.mrrs.bkd.common.BusinessException;
 import zpr.mrrs.bkd.common.PageResult;
+import zpr.mrrs.bkd.dto.NoticeRequest;
 import zpr.mrrs.bkd.dto.NoticeVO;
 import zpr.mrrs.bkd.entity.Notice;
 import zpr.mrrs.bkd.entity.User;
 import zpr.mrrs.bkd.repository.NoticeRepository;
 import zpr.mrrs.bkd.repository.UserRepository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -93,5 +97,45 @@ public class NoticeService {
                 })
                 .toList();
         return new PageResult<>(list, result.getTotalElements(), pageNumber, pageSize);
+    }
+
+    /**
+     * 新增或编辑公告
+     * 传 id 为编辑，不传为新增，未传的状态默认 1 已发布
+     *
+     * @param request 公告请求参数
+     * @param user 当前登录管理员
+     * @return 保存后的公告信息
+     * @throws BusinessException 非管理员、公告不存在或状态不合法时抛出业务异常
+     */
+    @Transactional
+    public NoticeVO save(NoticeRequest request, User user) {
+        if (user.getRole() == null || user.getRole() != 1) {
+            throw new BusinessException(403, "无权限访问");
+        }
+        if (request.getStatus() != null && request.getStatus() != 0 && request.getStatus() != 1) {
+            throw new BusinessException(400, "公告状态只能为0或1");
+        }
+        // 数据库 datetime 不带小数秒，这里先去掉纳秒，避免返回值和库里存的值差一秒
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+        Notice notice;
+        if (request.getId() == null) {
+            notice = new Notice();
+            notice.setUserId(user.getId());
+            notice.setPublishTime(now);
+        } else {
+            notice = noticeRepository.findById(request.getId())
+                    .orElseThrow(() -> new BusinessException(404, "公告不存在"));
+        }
+        notice.setTitle(request.getTitle());
+        notice.setContent(request.getContent());
+        notice.setStatus(request.getStatus() == null ? 1 : request.getStatus());
+        notice.setUpdateTime(now);
+        Notice saved = noticeRepository.save(notice);
+        User publisher = userRepository.findById(saved.getUserId())
+                .orElseThrow(() -> new BusinessException(404, "用户不存在"));
+        String publisherName = StringUtils.hasText(publisher.getRealName())
+                ? publisher.getRealName() : publisher.getUsername();
+        return NoticeVO.from(saved, publisherName);
     }
 }
