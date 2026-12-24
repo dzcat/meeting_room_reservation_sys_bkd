@@ -1,0 +1,36 @@
+package zpr.mrrs.bkd.controller;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import zpr.mrrs.bkd.common.PageResult;
+import zpr.mrrs.bkd.common.Result;
+import zpr.mrrs.bkd.dto.NoticeVO;
+import zpr.mrrs.bkd.service.NoticeService;
+
+/**
+ * 公告接口
+ */
+@RestController
+@RequestMapping("/api")
+@RequiredArgsConstructor
+public class NoticeController {
+
+    private final NoticeService noticeService;
+
+    /**
+     * 首页公告分页查询
+     * 只返回已发布的公告，无需登录
+     *
+     * @param page 页码，从 1 开始
+     * @param size 每页条数
+     * @return 统一返回结果，data 为分页结果
+     */
+    @GetMapping("/notices")
+    public Result<PageResult<NoticeVO>> pagePublished(@RequestParam(defaultValue = "1") int page,
+                                                      @RequestParam(defaultValue = "10") int size) {
+        return Result.ok(noticeService.pagePublished(page, size));
+    }
+}
