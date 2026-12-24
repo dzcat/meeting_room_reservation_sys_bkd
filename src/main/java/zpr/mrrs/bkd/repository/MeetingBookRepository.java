@@ -38,4 +38,22 @@ public interface MeetingBookRepository extends JpaRepository<MeetingBook, Long> 
     long countConflicts(@Param("roomId") Long roomId,
                         @Param("startTime") LocalDateTime startTime,
                         @Param("endTime") LocalDateTime endTime);
+
+    /**
+     * 统计与指定时间段冲突的其他有效预定数量，排除指定预定自身
+     *
+     * @param roomId 会议室 id
+     * @param startTime 开始时间
+     * @param endTime 结束时间
+     * @param excludeId 需要排除的预定 id
+     * @return 冲突记录数
+     */
+    @Query("select count(b) from MeetingBook b " +
+            "where b.roomId = :roomId and b.status in (0, 1) " +
+            "and b.startTime < :endTime and b.endTime > :startTime " +
+            "and b.id <> :excludeId")
+    long countConflictsExcluding(@Param("roomId") Long roomId,
+                                 @Param("startTime") LocalDateTime startTime,
+                                 @Param("endTime") LocalDateTime endTime,
+                                 @Param("excludeId") Long excludeId);
 }

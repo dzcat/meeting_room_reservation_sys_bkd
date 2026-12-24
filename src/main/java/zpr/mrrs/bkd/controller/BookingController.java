@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import zpr.mrrs.bkd.common.PageResult;
 import zpr.mrrs.bkd.common.Result;
 import zpr.mrrs.bkd.config.AuthInterceptor;
+import zpr.mrrs.bkd.dto.AuditRequest;
 import zpr.mrrs.bkd.dto.BookingRequest;
 import zpr.mrrs.bkd.dto.BookingVO;
 import zpr.mrrs.bkd.entity.User;
@@ -69,5 +70,18 @@ public class BookingController {
                                @RequestAttribute(AuthInterceptor.CURRENT_USER) User currentUser) {
         bookingService.cancel(id, currentUser);
         return Result.ok();
+    }
+
+    /**
+     * 审核预定
+     * 只有待审核的预定可以审核，驳回时必须填写理由
+     *
+     * @param id 预定 id
+     * @param request 审核请求参数
+     * @return 统一返回结果，data 为审核后的预定信息
+     */
+    @PostMapping("/admin/booking/{id}/audit")
+    public Result<BookingVO> audit(@PathVariable Long id, @Valid @RequestBody AuditRequest request) {
+        return Result.ok(bookingService.audit(id, request));
     }
 }

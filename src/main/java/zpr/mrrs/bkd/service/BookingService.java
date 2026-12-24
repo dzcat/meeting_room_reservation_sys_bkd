@@ -6,8 +6,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import zpr.mrrs.bkd.common.BusinessException;
 import zpr.mrrs.bkd.common.PageResult;
+import zpr.mrrs.bkd.dto.AuditRequest;
 import zpr.mrrs.bkd.dto.BookingRequest;
 import zpr.mrrs.bkd.dto.BookingVO;
 import zpr.mrrs.bkd.entity.MeetingBook;
@@ -135,5 +137,51 @@ public class BookingService {
         booking.setStatus(3);
         booking.setUpdateTime(LocalDateTime.now());
         bookingRepository.save(booking);
+    }
+
+    /**
+     * 审核预定
+     * 只有待审核的预定可以审核，驳回时必须填写理由
+     *
+     * @param id 预定 id
+     * @param request 审核请求参数
+     * @return 审核后的预定信息
+     * @throws BusinessException 预定不存在、已处理、参数不合法或时间冲突时抛出业务异常
+     */
+    @Transactional
+    public BookingVO audit(Long id, AuditRequest request) {
+        MeetingBook booking = bookingRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(404, "预定不存在"));
+        if (!Integer.valueOf(0).equals(booking.getStatus())) {
+            throw new BusinessException(409, "该预定已处理");
+        }
+        Integer status = request.getStatus();
+        if (status == null || (status != 1 && status != 2)) {
+            throw new BusinessException(400, "审核状态只能为1或2");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (status == 2) {
+            if (!StringUtils.hasText(request.getAuditMsg())) {
+                throw new BusinessException(400, "驳回理由不能为空");
+            }
+        } else {
+            if (!booking.getEndTime().isAfter(now)) {
+                throw new BusinessException(409, "预定时间已结束，不能通过审核");
+            }
+            if (bookingRepository.countConflictsExcluding(booking.getRoomId(),
+                    booking.getStartTime(), booking.getEndTime(), booking.getId()) > 0) {
+                throw new BusinessException(409, "该时间段与其他有效预定冲突");
+            }
+        }
+        booking.setStatus(status);
+        booking.setAuditMsg(request.getAuditMsg());
+        booking.setAuditTime(now);
+        booking.setUpdateTime(now);
+        MeetingBook saved = bookingRepository.save(booking);
+        User user = userRepository.findById(saved.getUserId())
+                .orElseThrow(() -> new BusinessException(404, "用户不存在"));
+        MeetingRoom room = roomRepository.findById(saved.getRoomId())
+                .orElseThrow(() -> new BusinessException(404, "会议室不存在"));
+        return BookingVO.from(saved, user, room);
     }
 }
