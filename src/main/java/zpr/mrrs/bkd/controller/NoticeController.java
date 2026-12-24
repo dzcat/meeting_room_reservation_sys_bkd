@@ -2,7 +2,9 @@ package zpr.mrrs.bkd.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -69,5 +71,17 @@ public class NoticeController {
     public Result<NoticeVO> save(@Valid @RequestBody NoticeRequest request,
                                  @RequestAttribute(AuthInterceptor.CURRENT_USER) User currentUser) {
         return Result.ok(noticeService.save(request, currentUser));
+    }
+
+    /**
+     * 删除公告
+     *
+     * @param id 公告 id
+     * @return 统一返回结果，data 为空
+     */
+    @DeleteMapping("/admin/notices/{id}")
+    public Result<Void> delete(@PathVariable Long id) {
+        noticeService.delete(id);
+        return Result.ok();
     }
 }

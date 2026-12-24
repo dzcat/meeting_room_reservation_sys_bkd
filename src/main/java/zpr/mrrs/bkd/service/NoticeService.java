@@ -138,4 +138,17 @@ public class NoticeService {
                 ? publisher.getRealName() : publisher.getUsername();
         return NoticeVO.from(saved, publisherName);
     }
+
+    /**
+     * 删除公告
+     *
+     * @param id 公告 id
+     * @throws BusinessException 公告不存在时抛出 404 业务异常
+     */
+    @Transactional
+    public void delete(Long id) {
+        Notice notice = noticeRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(404, "公告不存在"));
+        noticeRepository.delete(notice);
+    }
 }
