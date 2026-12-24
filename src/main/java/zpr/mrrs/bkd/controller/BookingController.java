@@ -3,6 +3,7 @@ package zpr.mrrs.bkd.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -54,5 +55,19 @@ public class BookingController {
                                             @RequestParam(defaultValue = "10") int size,
                                             @RequestAttribute(AuthInterceptor.CURRENT_USER) User currentUser) {
         return Result.ok(bookingService.my(page, size, currentUser));
+    }
+
+    /**
+     * 取消本人的预定
+     *
+     * @param id 预定 id
+     * @param currentUser 当前登录用户
+     * @return 统一返回结果，data 为空
+     */
+    @PostMapping("/booking/{id}/cancel")
+    public Result<Void> cancel(@PathVariable Long id,
+                               @RequestAttribute(AuthInterceptor.CURRENT_USER) User currentUser) {
+        bookingService.cancel(id, currentUser);
+        return Result.ok();
     }
 }

@@ -109,4 +109,31 @@ public class BookingService {
                 .toList();
         return new PageResult<>(list, result.getTotalElements(), pageNumber, pageSize);
     }
+
+    /**
+     * 取消本人的预定
+     * 只有尚未开始的待审核或审核通过预定可以取消
+     *
+     * @param id 预定 id
+     * @param currentUser 当前登录用户
+     * @throws BusinessException 预定不存在、非本人预定或当前状态不能取消时抛出业务异常
+     */
+    @Transactional
+    public void cancel(Long id, User currentUser) {
+        MeetingBook booking = bookingRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(404, "预定不存在"));
+        if (!booking.getUserId().equals(currentUser.getId())) {
+            throw new BusinessException(403, "无权限操作该预定");
+        }
+        Integer status = booking.getStatus();
+        if (status == null || (status != 0 && status != 1)) {
+            throw new BusinessException(409, "当前状态不能取消");
+        }
+        if (!booking.getStartTime().isAfter(LocalDateTime.now())) {
+            throw new BusinessException(409, "预定已开始，不能取消");
+        }
+        booking.setStatus(3);
+        booking.setUpdateTime(LocalDateTime.now());
+        bookingRepository.save(booking);
+    }
 }
