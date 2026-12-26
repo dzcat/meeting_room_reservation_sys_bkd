@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -183,5 +184,18 @@ public class BookingService {
         MeetingRoom room = roomRepository.findById(saved.getRoomId())
                 .orElseThrow(() -> new BusinessException(404, "会议室不存在"));
         return BookingVO.from(saved, user, room);
+    }
+
+    /**
+     * 定时处理已结束的预定
+     * 审核通过且已结束的置为已完成，待审核且已结束的置为已取消
+     * 应用启动 5 秒后先执行一次，之后每 60 秒执行一次
+     */
+    @Scheduled(fixedDelay = 300000, initialDelay = 5000)
+    @Transactional
+    public void updateFinishedBookings() {
+        LocalDateTime now = LocalDateTime.now();
+        bookingRepository.completeFinished(now);
+        bookingRepository.cancelExpiredPending(now);
     }
 }

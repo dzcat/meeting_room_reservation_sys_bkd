@@ -3,6 +3,7 @@ package zpr.mrrs.bkd.repository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import zpr.mrrs.bkd.entity.MeetingBook;
@@ -56,4 +57,26 @@ public interface MeetingBookRepository extends JpaRepository<MeetingBook, Long> 
                                  @Param("startTime") LocalDateTime startTime,
                                  @Param("endTime") LocalDateTime endTime,
                                  @Param("excludeId") Long excludeId);
+
+    /**
+     * 将已结束的审核通过预定批量更新为已完成
+     *
+     * @param now 当前时间
+     * @return 更新的记录数
+     */
+    @Modifying
+    @Query("update MeetingBook b set b.status = 4, b.updateTime = :now " +
+            "where b.status = 1 and b.endTime <= :now")
+    int completeFinished(@Param("now") LocalDateTime now);
+
+    /**
+     * 将已结束的待审核预定批量更新为已取消
+     *
+     * @param now 当前时间
+     * @return 更新的记录数
+     */
+    @Modifying
+    @Query("update MeetingBook b set b.status = 3, b.updateTime = :now " +
+            "where b.status = 0 and b.endTime <= :now")
+    int cancelExpiredPending(@Param("now") LocalDateTime now);
 }
