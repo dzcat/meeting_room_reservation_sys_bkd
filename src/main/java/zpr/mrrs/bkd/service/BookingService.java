@@ -42,7 +42,7 @@ public class BookingService {
 
     /**
      * 提交预定申请
-     * 只做普通的冲突校验，暂不处理并发重复提交
+     * 事务开头锁定对应会议室行，再校验冲突并保存，避免并发重复提交
      *
      * @param request 预定请求参数
      * @param currentUser 当前登录用户
@@ -51,7 +51,7 @@ public class BookingService {
      */
     @Transactional
     public BookingVO submit(BookingRequest request, User currentUser) {
-        MeetingRoom room = roomRepository.findById(request.getRoomId())
+        MeetingRoom room = roomRepository.findByIdForUpdate(request.getRoomId())
                 .orElseThrow(() -> new BusinessException(400, "会议室不存在或已停用"));
         if (!Integer.valueOf(1).equals(room.getStatus())) {
             throw new BusinessException(400, "会议室不存在或已停用");
@@ -187,6 +187,7 @@ public class BookingService {
     /**
      * 审核预定
      * 只有待审核的预定可以审核，驳回时必须填写理由
+     * 审核前先锁定预定行，通过时再锁定会议室行后重新校验冲突
      *
      * @param id 预定 id
      * @param request 审核请求参数
@@ -195,7 +196,7 @@ public class BookingService {
      */
     @Transactional
     public BookingVO audit(Long id, AuditRequest request) {
-        MeetingBook booking = bookingRepository.findById(id)
+        MeetingBook booking = bookingRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new BusinessException(404, "预定不存在"));
         if (!Integer.valueOf(0).equals(booking.getStatus())) {
             throw new BusinessException(409, "该预定已处理");
@@ -213,6 +214,9 @@ public class BookingService {
             if (!booking.getEndTime().isAfter(now)) {
                 throw new BusinessException(409, "预定时间已结束，不能通过审核");
             }
+            // 先锁会议室行再查冲突，和提交预定使用同一把锁
+            roomRepository.findByIdForUpdate(booking.getRoomId())
+                    .orElseThrow(() -> new BusinessException(404, "会议室不存在"));
             if (bookingRepository.countConflictsExcluding(booking.getRoomId(),
                     booking.getStartTime(), booking.getEndTime(), booking.getId()) > 0) {
                 throw new BusinessException(409, "该时间段与其他有效预定冲突");
@@ -233,7 +237,7 @@ public class BookingService {
     /**
      * 定时处理已结束的预定
      * 审核通过且已结束的置为已完成，待审核且已结束的置为已取消
-     * 应用启动 5 秒后先执行一次，之后每 60 秒执行一次
+     * 应用启动 5 秒后先执行一次，之后每 5 分钟执行一次
      */
     @Scheduled(fixedDelay = 300000, initialDelay = 5000)
     @Transactional

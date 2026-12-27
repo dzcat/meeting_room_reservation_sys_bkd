@@ -1,8 +1,10 @@
 package zpr.mrrs.bkd.repository;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -10,6 +12,7 @@ import zpr.mrrs.bkd.entity.MeetingBook;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * 预定订单数据访问接口
@@ -95,4 +98,15 @@ public interface MeetingBookRepository extends JpaRepository<MeetingBook, Long> 
             "order by b.startTime asc, b.id asc")
     List<MeetingBook> findSchedule(@Param("startTime") LocalDateTime startTime,
                                    @Param("endTime") LocalDateTime endTime);
+
+    /**
+     * 按 id 查询预定并加行锁
+     * 用于审核时防止两个管理员同时处理同一条预定
+     *
+     * @param id 预定 id
+     * @return 预定
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from MeetingBook b where b.id = :id")
+    Optional<MeetingBook> findByIdForUpdate(@Param("id") Long id);
 }
