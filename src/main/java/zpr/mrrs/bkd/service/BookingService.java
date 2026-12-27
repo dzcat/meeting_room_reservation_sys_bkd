@@ -21,6 +21,8 @@ import zpr.mrrs.bkd.repository.MeetingRoomRepository;
 import zpr.mrrs.bkd.repository.UserRepository;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -111,6 +113,48 @@ public class BookingService {
                 .map(b -> BookingVO.from(b, users.get(b.getUserId()), rooms.get(b.getRoomId())))
                 .toList();
         return new PageResult<>(list, result.getTotalElements(), pageNumber, pageSize);
+    }
+
+    /**
+     * 查询时间范围内的预定
+     * 返回待审核、审核通过、已完成的预定，按预定时间段与查询范围是否有交集判断
+     *
+     * @param start 开始时间字符串，格式 yyyy-MM-dd HH:mm:ss
+     * @param end 结束时间字符串，格式 yyyy-MM-dd HH:mm:ss
+     * @return 预定列表，按开始时间升序
+     * @throws BusinessException 时间缺失、格式不合法或结束时间不晚于开始时间时抛出业务异常
+     */
+    public List<BookingVO> schedule(String start, String end) {
+        if (!StringUtils.hasText(start) || !StringUtils.hasText(end)) {
+            throw new BusinessException(400, "开始时间和结束时间不能为空");
+        }
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+        LocalDateTime startTime;
+        LocalDateTime endTime;
+        try {
+            startTime = LocalDateTime.parse(start, formatter);
+            endTime = LocalDateTime.parse(end, formatter);
+        } catch (DateTimeParseException e) {
+            throw new BusinessException(400, "时间格式应为yyyy-MM-dd HH:mm:ss");
+        }
+        if (!endTime.isAfter(startTime)) {
+            throw new BusinessException(400, "结束时间必须晚于开始时间");
+        }
+        List<MeetingBook> list = bookingRepository.findSchedule(startTime, endTime);
+        if (list.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> userIds = list.stream()
+                .map(MeetingBook::getUserId).collect(Collectors.toSet());
+        Map<Long, User> users = userRepository.findAllById(userIds).stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
+        Set<Long> roomIds = list.stream()
+                .map(MeetingBook::getRoomId).collect(Collectors.toSet());
+        Map<Long, MeetingRoom> rooms = roomRepository.findAllById(roomIds).stream()
+                .collect(Collectors.toMap(MeetingRoom::getId, Function.identity()));
+        return list.stream()
+                .map(b -> BookingVO.from(b, users.get(b.getUserId()), rooms.get(b.getRoomId())))
+                .toList();
     }
 
     /**

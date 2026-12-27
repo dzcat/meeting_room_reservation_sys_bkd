@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import zpr.mrrs.bkd.entity.MeetingBook;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 预定订单数据访问接口
@@ -79,4 +80,19 @@ public interface MeetingBookRepository extends JpaRepository<MeetingBook, Long> 
     @Query("update MeetingBook b set b.status = 3, b.updateTime = :now " +
             "where b.status = 0 and b.endTime <= :now")
     int cancelExpiredPending(@Param("now") LocalDateTime now);
+
+    /**
+     * 查询与指定时间范围有交集且需要展示的预定
+     * 只查待审核、审核通过、已完成三种状态，按开始时间升序排列
+     *
+     * @param startTime 查询开始时间
+     * @param endTime 查询结束时间
+     * @return 预定列表
+     */
+    @Query("select b from MeetingBook b " +
+            "where b.status in (0, 1, 4) " +
+            "and b.startTime < :endTime and b.endTime > :startTime " +
+            "order by b.startTime asc, b.id asc")
+    List<MeetingBook> findSchedule(@Param("startTime") LocalDateTime startTime,
+                                   @Param("endTime") LocalDateTime endTime);
 }

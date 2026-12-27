@@ -19,6 +19,8 @@ import zpr.mrrs.bkd.dto.BookingVO;
 import zpr.mrrs.bkd.entity.User;
 import zpr.mrrs.bkd.service.BookingService;
 
+import java.util.List;
+
 /**
  * 预定接口
  */
@@ -83,5 +85,19 @@ public class BookingController {
     @PostMapping("/admin/booking/{id}/audit")
     public Result<BookingVO> audit(@PathVariable Long id, @Valid @RequestBody AuditRequest request) {
         return Result.ok(bookingService.audit(id, request));
+    }
+
+    /**
+     * 查询时间范围内的预定
+     * 登录用户均可访问，返回待审核、审核通过、已完成的预定，用于前端画会议室占用时间线
+     *
+     * @param startTime 开始时间，格式 yyyy-MM-dd HH:mm:ss
+     * @param endTime 结束时间，格式 yyyy-MM-dd HH:mm:ss
+     * @return 统一返回结果，data 为预定列表
+     */
+    @GetMapping("/booking/schedule")
+    public Result<List<BookingVO>> schedule(@RequestParam(required = false) String startTime,
+                                           @RequestParam(required = false) String endTime) {
+        return Result.ok(bookingService.schedule(startTime, endTime));
     }
 }
